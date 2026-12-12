@@ -2,6 +2,8 @@
 
 Recipes we cook, tweak and want to make again, collected by CC Cocina. Built with [Astro](https://astro.build).
 
+**Live site:** https://cc-cocina.github.io/world-wide-recipes/
+
 Each recipe page has a servings scaler that rescales every amount, including the amounts mentioned inside the steps, plus tap-to-start timers and ingredient checkboxes. Pages also include schema.org Recipe data, so search engines and recipe apps can read them.
 
 ## Run it on your computer
