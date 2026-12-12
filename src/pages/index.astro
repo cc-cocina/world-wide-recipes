@@ -1,0 +1,68 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/recipe';
+
+const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.localeCompare(b.data.title));
+const categories = [...new Set(recipes.map((r) => r.data.category))].sort();
+---
+<Base title="World-Wide Recipes">
+  <section class="hero">
+    <h1>World-Wide Recipes</h1>
+    <p>Dishes we have cooked, tweaked and want to make again, from kitchens all over the map.</p>
+  </section>
+
+  <div class="filters">
+    <input type="search" id="search" placeholder="Search recipes or ingredients" aria-label="Search recipes" />
+    <div class="chips" role="group" aria-label="Filter by category">
+      <button type="button" class="chip active" data-cat="">All</button>
+      {categories.map((c) => <button type="button" class="chip" data-cat={c}>{c}</button>)}
+    </div>
+  </div>
+
+  <ul class="cards">
+    {recipes.map((r) => (
+      <li
+        class="card"
+        data-cat={r.data.category}
+        data-text={[r.data.title, r.data.description, r.data.cuisine ?? '', ...r.data.ingredients.map((i) => i.name)].join(' ').toLowerCase()}
+      >
+        <a href={url(`recipes/${r.id}/`)}>
+          <span class="card-cat">{r.data.category}{r.data.cuisine && ` · ${r.data.cuisine}`}</span>
+          <h2>{r.data.title}</h2>
+          <p>{r.data.description}</p>
+          <span class="card-meta">{r.data.servings} {r.data.servingsLabel}{r.data.time && ` · ${r.data.time}`}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="empty" hidden>No recipes match that yet.</p>
+</Base>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('#search')!;
+  const chips = document.querySelectorAll<HTMLButtonElement>('.chip');
+  const cards = document.querySelectorAll<HTMLElement>('.card');
+  const empty = document.querySelector<HTMLElement>('.empty')!;
+  let cat = '';
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    cards.forEach((card) => {
+      const ok = (!cat || card.dataset.cat === cat) && (!q || card.dataset.text!.includes(q));
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    empty.hidden = shown > 0;
+  }
+
+  search.addEventListener('input', apply);
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      cat = chip.dataset.cat ?? '';
+      chips.forEach((c) => c.classList.toggle('active', c === chip));
+      apply();
+    }),
+  );
+</script>

@@ -1,0 +1,36 @@
+---
+import '../styles/global.css';
+import { url } from '../lib/recipe';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = 'Recipes we cook, collected from kitchens around the world.' } = Astro.props;
+const pageTitle = title === 'World-Wide Recipes' ? title : `${title} | World-Wide Recipes`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <slot name="head" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href={url('/')}>
+        <span class="brand-mark" aria-hidden="true">CC</span>
+        <span>World-Wide Recipes</span>
+      </a>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>Cooked and collected by CC Cocina.</p>
+    </footer>
+  </body>
+</html>

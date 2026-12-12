@@ -1,0 +1,178 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { grouped, plainStep, qtySpan, stepHtml, url } from '../../lib/recipe';
+import { formatQty } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const recipes = await getCollection('recipes');
+  return recipes.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const r = entry.data;
+const { Content } = await render(entry);
+const ingredientGroups = grouped(r.ingredients);
+const stepGroups = grouped(r.steps);
+let stepNumber = 0;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Recipe',
+  name: r.title,
+  description: r.description,
+  recipeYield: `${r.servings} ${r.servingsLabel}`,
+  recipeCategory: r.category,
+  ...(r.cuisine ? { recipeCuisine: r.cuisine } : {}),
+  recipeIngredient: r.ingredients.map((i) => [formatQty(i.amount, i.unit), i.name].filter(Boolean).join(' ')),
+  recipeInstructions: r.steps.map((s) => ({ '@type': 'HowToStep', name: s.title, text: plainStep(s.text, r.ingredients) })),
+};
+---
+<Base title={r.title} description={r.description}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <article class="recipe" data-base={r.servings}>
+    <a class="back" href={url('/')}>All recipes</a>
+    <h1>{r.title}</h1>
+    <p class="lede">{r.description}</p>
+    <ul class="meta">
+      {r.cuisine && <li>{r.cuisine}</li>}
+      <li>{r.category}</li>
+      {r.time && <li>{r.time}</li>}
+      {r.addedBy && <li>Added by {r.addedBy}</li>}
+    </ul>
+
+    <div class="scaler" role="group" aria-label="Adjust servings">
+      <button type="button" data-step="-1" aria-label="Fewer">&minus;</button>
+      <span><strong class="serv-count">{r.servings}</strong> {r.servingsLabel}</span>
+      <button type="button" data-step="1" aria-label="More">+</button>
+      <button type="button" class="reset" hidden>Reset</button>
+    </div>
+
+    <div class="recipe-body">
+      <section class="ingredients">
+        <h2>Ingredients</h2>
+        {ingredientGroups.map((g) => (
+          <>
+            {g.group && <h3>{g.group}</h3>}
+            <ul>
+              {g.items.map((i) => (
+                <li><label><input type="checkbox" /> <span set:html={`${qtySpan(i)} ${i.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}`} /></label></li>
+              ))}
+            </ul>
+          </>
+        ))}
+      </section>
+
+      <section class="steps">
+        <h2>Steps</h2>
+        {stepGroups.map((g) => (
+          <>
+            {g.group && <h3>{g.group}</h3>}
+            <ol start={stepNumber + 1}>
+              {g.items.map((s) => {
+                stepNumber += 1;
+                return (
+                  <li>
+                    <h4>{s.title}</h4>
+                    <p set:html={stepHtml(s.text, r.ingredients)} />
+                    {s.minutes && (
+                      <button type="button" class="timer" data-seconds={Math.round(s.minutes * 60)}>
+                        Start {s.minutes} min timer
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        ))}
+      </section>
+    </div>
+
+    <section class="notes">
+      <Content />
+    </section>
+
+    {r.source && (
+      <p class="source">
+        Adapted from {r.source.url ? <a href={r.source.url} rel="noopener">{r.source.name}</a> : r.source.name}.
+        {r.source.changes && <> {r.source.changes}</>}
+      </p>
+    )}
+  </article>
+</Base>
+
+<script>
+  import { formatQty } from '../../lib/format';
+
+  const article = document.querySelector<HTMLElement>('.recipe')!;
+  const base = Number(article.dataset.base);
+  const countEl = article.querySelector('.serv-count')!;
+  const reset = article.querySelector<HTMLButtonElement>('.reset')!;
+  let servings = base;
+
+  function render() {
+    const factor = servings / base;
+    countEl.textContent = String(servings);
+    reset.hidden = servings === base;
+    article.querySelectorAll<HTMLElement>('.qty').forEach((el) => {
+      const amount = Number(el.dataset.amount) * factor;
+      el.textContent = formatQty(amount, el.dataset.unit || undefined);
+    });
+  }
+
+  article.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      servings = Math.max(1, servings + Number(btn.dataset.step));
+      render();
+    }),
+  );
+  reset.addEventListener('click', () => { servings = base; render(); });
+
+  // Step timers
+  function beep() {
+    try {
+      const ctx = new AudioContext();
+      [0, 0.35, 0.7].forEach((t) => {
+        const osc = ctx.createOscillator();
+        osc.frequency.value = 880;
+        osc.connect(ctx.destination);
+        osc.start(ctx.currentTime + t);
+        osc.stop(ctx.currentTime + t + 0.2);
+      });
+    } catch { /* sound not available */ }
+    navigator.vibrate?.([200, 100, 200]);
+  }
+
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  article.querySelectorAll<HTMLButtonElement>('.timer').forEach((btn) => {
+    const label = btn.textContent!.trim();
+    let handle: number | undefined;
+    btn.addEventListener('click', () => {
+      if (handle !== undefined || btn.classList.contains('done')) {
+        clearInterval(handle);
+        handle = undefined;
+        btn.textContent = label;
+        btn.classList.remove('running', 'done');
+        return;
+      }
+      const end = Date.now() + Number(btn.dataset.seconds) * 1000;
+      btn.classList.add('running');
+      const tick = () => {
+        const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        btn.textContent = `${fmt(left)} left (tap to stop)`;
+        if (left === 0) {
+          clearInterval(handle);
+          handle = undefined;
+          btn.classList.replace('running', 'done');
+          btn.textContent = 'Done! Tap to reset';
+          beep();
+        }
+      };
+      tick();
+      handle = window.setInterval(tick, 1000);
+    });
+  });
+</script>
