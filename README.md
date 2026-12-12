@@ -39,34 +39,24 @@ The full guide is in [docs/ADDING-A-RECIPE.md](docs/ADDING-A-RECIPE.md).
 | `src/styles/global.css` | Colors, fonts and layout (light and dark mode) |
 | `templates/new-recipe.md` | Starting point for new recipes |
 
-## First-time setup on GitHub
+## Deployment
 
-1. Create the organization `cc-cocina` on GitHub and add each other as owners.
-2. Create an empty repository `cc-cocina/world-wide-recipes` with no README.
-3. From this folder:
+The site is hosted on GitHub Pages at https://cc-cocina.github.io/world-wide-recipes/.
 
-```bash
-git init -b main
-git add .
-git commit -m "Start the recipe site with five recipes"
-git remote add origin https://github.com/cc-cocina/world-wide-recipes.git
-git push -u origin main
-```
+Every push to `main` rebuilds and redeploys it through the workflow in `.github/workflows/deploy.yml`, usually within a minute. To redeploy without pushing, open the repository's Actions tab, pick "Deploy to GitHub Pages" and click Run workflow. If a recipe file breaks the schema, the build fails and the live site stays as it was.
 
-## Deploy on Cloudflare
+The workflow sets two environment variables for the build:
 
-1. In the Cloudflare dashboard, open Workers & Pages and create a new project from a Git repository.
-2. Pick `cc-cocina/world-wide-recipes`.
-3. Build command `npm run build`, output directory `dist`.
-4. Add an environment variable `SITE_URL` set to the site's address once you know it.
+| Variable | Value | Why |
+| --- | --- | --- |
+| `SITE_URL` | `https://cc-cocina.github.io` | The site's address, used in links for search engines |
+| `BASE_PATH` | `/world-wide-recipes` | The site lives in a subfolder on GitHub Pages |
 
-Each push to `main` updates the live site. Each pull request gets its own preview link.
+Locally you don't need either one: `npm run dev` and `npm run build` serve the site from `/`.
 
-To use your own domain later, add it under the project's custom domains and update `SITE_URL`.
+To use your own domain later, add it under the repository's Settings → Pages → Custom domain, then in the workflow change `SITE_URL` to the new address and set `BASE_PATH` to `/`.
 
-## Deploy on GitHub Pages instead
-
-Use Astro's official GitHub Pages workflow (`withastro/action`) and set the environment variables `SITE_URL=https://cc-cocina.github.io` and `BASE_PATH=/world-wide-recipes`. The base path is needed because the site lives in a subfolder there.
+Adding or editing files in `.github/workflows/` from the command line needs a GitHub login with the `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Using Claude Code on this repo
 
