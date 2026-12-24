@@ -4,6 +4,6 @@ Astro site for the CC Cocina recipe collection. Recipes live in `src/content/rec
 
 ## Rules
 
-- Never add Claude or Claude Code author lines to commits or pull requests. No `Co-Authored-By: Claude`, no "Generated with Claude Code" footer, no session links.
+- Never add AI agent author lines to commits or pull requests (no Claude, Claude Code, Antigravity, Gemini, or similar). No `Co-Authored-By` trailers, no "Generated with ..." footers, no session links.
 - Run `npm run build` before committing. It validates every recipe file.
 - Write recipe steps in our own words and credit the original in `source`.
