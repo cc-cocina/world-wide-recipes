@@ -16,10 +16,10 @@ ingredients:
   - { key: sugar, amount: 200, unit: g, name: "granulated sugar" }
   - { key: egg, amount: 1, name: "large egg" }
   - { key: yolk, amount: 1, name: "large egg yolk" }
-  - { key: vanilla, amount: 15, unit: ml, name: "vanilla extract" }
+  - { key: vanilla, amount: 3, unit: tsp, name: "vanilla extract" }
   - { key: flour, amount: 300, unit: g, name: "all-purpose flour" }
-  - { key: salt, amount: 3, unit: g, name: "table salt" }
-  - { key: baking-powder, amount: 2, unit: g, name: "baking powder" }
+  - { key: salt, amount: 0.5, unit: tsp, name: "table salt" }
+  - { key: baking-powder, amount: 0.5, unit: tsp, name: "baking powder" }
 steps:
   - title: Cream the butter and sugar
     text: Beat {butter} with {sugar} until the mixture is pale and fluffy.
@@ -46,5 +46,5 @@ steps:
 ## Notes
 
 - Makes about 2 dozen 3-inch cookies. For the original full batch, set the servings to 48 and split the dough into two discs before chilling.
-- For the original's almond flavor, use 10 ml vanilla and 5 ml almond extract per 24 cookies.
-- No scale that reads small amounts? The salt and baking powder are each 1/2 tsp, and the vanilla is 1 tbsp.
+- For the original's almond flavor, use 2 tsp vanilla and 1 tsp almond extract per 24 cookies.
+- For 24 cookies, the butter is 12 tbsp, or 1 1/2 US sticks.
